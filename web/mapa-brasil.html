@@ -1,0 +1,25 @@
+<link rel="stylesheet" href="./vendor/maplibre-gl/maplibre-gl.css">
+<link rel="stylesheet" href="./mapa-brasil.css">
+<header>
+    <h1>{{ t.titulo }}</h1>
+    <label>{{ t.tema }}
+        <select data-ref="tema">
+            <option value="auto">{{ t.auto }}</option>
+            <option value="bright">{{ t.claro }}</option>
+            <option value="dark">{{ t.escuro }}</option>
+        </select>
+    </label>
+    <label>{{ t.idioma }}
+        <select data-ref="idioma">
+            <option value="pt-BR" lang="pt-BR">Português</option>
+            <option value="en" lang="en">English</option>
+        </select>
+    </label>
+    <lan-qr></lan-qr>
+</header>
+<p class="erro" role="alert" data-ref="erro" hidden></p>
+<main data-ref="mapa"></main>
+<footer>
+    <span data-ref="versao"></span>
+    <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">{{ t.desenho }}</a>
+</footer>

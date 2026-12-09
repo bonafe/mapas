@@ -1,0 +1,11 @@
+listen_addresses: 0.0.0.0:3000
+web_ui: disable
+pmtiles:
+  sources:
+    brasil: /tiles/brasil.pmtiles
+sprites:
+  sources:
+    bright: /sprites/bright
+    dark: /sprites/dark
+fonts:
+  - /fontes

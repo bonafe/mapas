@@ -1,0 +1,16 @@
+{
+    "titulo": "Mapa do Brasil",
+    "tema": "Tema",
+    "auto": "Automático",
+    "claro": "Claro",
+    "escuro": "Escuro",
+    "idioma": "Idioma",
+    "desenho": "Desenho do mapa: CC-BY 4.0",
+    "versao": "Versão {versao}",
+    "erro": "Não foi possível carregar o mapa.",
+    "mapa": "Mapa interativo",
+    "aproximar": "Aproximar",
+    "afastar": "Afastar",
+    "norte": "Voltar o norte para cima",
+    "creditos": "Créditos do mapa"
+}

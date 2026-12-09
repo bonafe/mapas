@@ -1,0 +1,16 @@
+{
+    "titulo": "Map of Brazil",
+    "tema": "Theme",
+    "auto": "Automatic",
+    "claro": "Light",
+    "escuro": "Dark",
+    "idioma": "Language",
+    "desenho": "Map design: CC-BY 4.0",
+    "versao": "Version {versao}",
+    "erro": "The map could not be loaded.",
+    "mapa": "Interactive map",
+    "aproximar": "Zoom in",
+    "afastar": "Zoom out",
+    "norte": "Reset bearing to north",
+    "creditos": "Map credits"
+}

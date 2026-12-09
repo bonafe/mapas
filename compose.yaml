@@ -1,0 +1,104 @@
+x-endurecido: &endurecido
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  proxy:
+    <<: *endurecido
+    image: nginxinc/nginx-unprivileged@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+    ports: ["${PORTA:-8080}:8080"]
+    tmpfs: ["/tmp:size=256m,mode=1777"]
+    mem_limit: 512m
+    volumes:
+      - ./servidor/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./web:/srv/web:ro
+      - ./temp/gerado:/srv/gerado:ro
+    networks: [borda, interna]
+    depends_on: [martin]
+
+  martin:
+    <<: *endurecido
+    image: ghcr.io/maplibre/martin@sha256:9c65d7f9cff64805d9cc0a1e7d36ce37e5ed525949d1c9a1ea19f8dcbc7d1493
+    command: ["--config", "/config/martin.yaml"]
+    mem_limit: 2g
+    volumes:
+      - ./servidor/martin.yaml:/config/martin.yaml:ro
+      - ./temp/tiles:/tiles:ro
+      - ./web/vendor/noto-sans:/fontes:ro
+      - ./web/vendor/estilos/bright/icons:/sprites/bright:ro
+      - ./web/vendor/estilos/dark/icons:/sprites/dark:ro
+    networks: [interna]
+
+  # Geocodificação (scripts/geocodificador.sh). AREA escolhe o extrato (monaco ou brazil).
+  # A imagem do Nominatim traz o PostgreSQL dentro e roda como root: não dá para aplicar
+  # read_only nem cap_drop; fica só na rede interna, sem porta publicada.
+  nominatim:
+    image: mediagis/nominatim@sha256:168c30e20fbba0c2e8199fca7a8aa2640e8cc1a62f8b05b1958897796fdb38f1
+    profiles: [geocodificacao]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    shm_size: 1g
+    mem_limit: ${NOMINATIM_MEM:-6g}
+    environment:
+      PBF_PATH: /dados/extrato.osm.pbf
+      NOMINATIM_PASSWORD: ${NOMINATIM_PASSWORD:-}
+      THREADS: ${THREADS:-4}
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
+      POSTGRES_SHARED_BUFFERS: ${PG_SHARED_BUFFERS:-1GB}
+      POSTGRES_MAINTENANCE_WORK_MEM: ${PG_MAINTENANCE_WORK_MEM:-2GB}
+      POSTGRES_EFFECTIVE_CACHE_SIZE: ${PG_EFFECTIVE_CACHE_SIZE:-4GB}
+    volumes:
+      - ./temp/osm/${AREA:-monaco}.osm.pbf:/dados/extrato.osm.pbf:ro
+      - nominatim-db:/var/lib/postgresql/16/main
+    networks: [interna]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/status"]
+      interval: 30s
+      timeout: 5s
+      retries: 20
+      start_period: 120s
+
+  photon:
+    <<: *endurecido
+    image: eclipse-temurin@sha256:deee19a121792ea973a52def16ed7c845f981a594df0d6a2720023b0d1ea256b
+    profiles: [geocodificacao]
+    user: "${UID_LOCAL:-1000}:${GID_LOCAL:-1000}"
+    mem_limit: ${PHOTON_MEM:-3g}
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx${PHOTON_HEAP:-1g}
+    entrypoint: ["java", "-jar", "/photon/photon.jar", "serve", "-data-dir", "/photon-data",
+                 "-listen-ip", "0.0.0.0", "-listen-port", "2322", "-default-language", "pt"]
+    tmpfs: ["/tmp:size=256m,mode=1777"]
+    volumes:
+      - ./temp/photon/photon-1.3.0.jar:/photon/photon.jar:ro
+      - ./temp/photon/dados-${AREA:-monaco}:/photon-data
+    networks: [interna]
+
+  # Uso único: constrói o índice do Photon lendo o banco do Nominatim.
+  photon-importar:
+    image: eclipse-temurin@sha256:deee19a121792ea973a52def16ed7c845f981a594df0d6a2720023b0d1ea256b
+    profiles: [importar]
+    user: "${UID_LOCAL:-1000}:${GID_LOCAL:-1000}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${PHOTON_MEM:-3g}
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx${PHOTON_HEAP:-1g}
+      NOMINATIM_PASSWORD: ${NOMINATIM_PASSWORD:-}
+    entrypoint: ["sh", "-c", "exec java -jar /photon/photon.jar import -j 2 -data-dir /photon-data -host nominatim -user nominatim -password \"$$NOMINATIM_PASSWORD\" -languages pt,en"]
+    tmpfs: ["/tmp:size=256m,mode=1777"]
+    volumes:
+      - ./temp/photon/photon-1.3.0.jar:/photon/photon.jar:ro
+      - ./temp/photon/dados-${AREA:-monaco}:/photon-data
+    networks: [interna]
+
+networks:
+  borda: {}
+  interna: { internal: true }
+
+volumes:
+  nominatim-db:
+    name: mapas-nominatim-db-${AREA:-monaco}
