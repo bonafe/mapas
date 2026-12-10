@@ -19,7 +19,8 @@ mkdir -p temp/osm temp/tiles temp/planetiler
 if [ ! -f "$pbf" ]; then
     curl -fL -C - -o "$pbf.parcial" "$url"
     esperado=$(curl -fsSL "$url.md5" | cut -d' ' -f1)
-    echo "$esperado  $pbf.parcial" | md5sum -c -
+    obtido=$( (md5sum "$pbf.parcial" 2>/dev/null || md5 -r "$pbf.parcial") | cut -d' ' -f1)  # GNU ou macOS
+    [ "$obtido" = "$esperado" ] || { echo "MD5 não confere: $pbf.parcial" >&2; exit 1; }
     mv "$pbf.parcial" "$pbf"
 fi
 

@@ -21,14 +21,16 @@ mkdir -p temp/osm "temp/photon/dados-$area"
 # Extrato (mesmo critério do gerar_tiles.sh: confere o MD5 da Geofabrik).
 if [ ! -f "$pbf" ]; then
     curl -fL -C - -o "$pbf.parcial" "$url"
-    echo "$(curl -fsSL "$url.md5" | cut -d' ' -f1)  $pbf.parcial" | md5sum -c -
+    esperado=$(curl -fsSL "$url.md5" | cut -d' ' -f1)
+    obtido=$( (md5sum "$pbf.parcial" 2>/dev/null || md5 -r "$pbf.parcial") | cut -d' ' -f1)  # GNU ou macOS
+    [ "$obtido" = "$esperado" ] || { echo "MD5 não confere: $pbf.parcial" >&2; exit 1; }
     mv "$pbf.parcial" "$pbf"
 fi
 
 # Photon: JAR da release oficial, conferido por hash (Apache-2.0).
 if [ ! -f "$jar" ]; then
     curl -fL -o "$jar.parcial" https://github.com/komoot/photon/releases/download/1.3.0/photon-1.3.0.jar
-    echo "$jar_sha  $jar.parcial" | sha256sum -c -
+    echo "$jar_sha  $jar.parcial" | shasum -a 256 -c -
     mv "$jar.parcial" "$jar"
 fi
 

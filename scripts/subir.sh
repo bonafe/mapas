@@ -14,7 +14,7 @@ try:
 except OSError: print("")')
 if [ -n "$ip" ]; then origem="\"http://$ip:$PORTA\""; else origem=null; fi
 printf '{"origin": %s}\n' "$origem" > temp/gerado/lan.json
-printf '{"versaoTiles": "%s"}\n' "$(stat -c %Y temp/tiles/brasil.pmtiles)" > temp/gerado/config.json
+printf '{"versaoTiles": "%s"}\n' "$(stat -c %Y temp/tiles/brasil.pmtiles 2>/dev/null || stat -f %m temp/tiles/brasil.pmtiles)" > temp/gerado/config.json
 # Recria para o Martin ler o arquivo de tiles atual.
 docker compose up -d --force-recreate
 echo "http://localhost:$PORTA/"

@@ -9,7 +9,7 @@ Servidor próprio de mapas e geocodificação do Brasil com dados do OpenStreetM
 PMTiles (Martin atrás de Nginx), busca com Photon e reverso com Nominatim, em Docker Compose, mais uma
 página de demonstração com MapLibre GL JS. É uma aplicação, sob AGPL-3.0. Plano e requisitos:
 [`docs/plano.md`](docs/plano.md). Situação: geração dos tiles, servidor (Martin e Nginx) e página funcionam em desenvolvimento
-(HTTP na rede local); a geocodificação (Nominatim e Photon) funciona só para Monaco, o Brasil ainda não foi importado
+(HTTP na rede local); a geocodificação (Nominatim e Photon) foi importada e testada com o Brasil em 2026-12-09, sem medir o acerto
 ([`docs/geocodificacao.md`](docs/geocodificacao.md)); TLS, limite de requisições e atualização automática são planejados.
 
 ## Premissas

@@ -1,8 +1,7 @@
 # Geocodificação (fase 2 do plano)
 
-Estado em 2026-12-09: **funciona para Monaco** (validação do pipeline). **Não foi feito para o Brasil**: a
-máquina de desenvolvimento (14 GB de RAM, 71 GB de disco livres) está abaixo do que o plano estima
-(Nominatim com 32–64 GB de RAM, 300–500 GB de disco). Nada aqui foi medido com o extrato do Brasil.
+Estado em 2026-12-09: **importado e no ar com o Brasil** numa máquina de desenvolvimento maior (medidas
+abaixo); antes validado com Monaco. O acerto ainda não foi medido (falta o conjunto de endereços de teste).
 
 ## Como funciona
 
@@ -46,6 +45,14 @@ Photon e Nominatim não publicam porta.
 - A senha do banco entra por variável de ambiente, gerada em `.env` (fora do git, modo 600). O plano prefere
   Docker secrets; a imagem não os lê.
 - Sem limite de requisições (fase 3), sem TLS, sem atualização por diffs (fase 4).
+- O OpenSearch dentro do Photon tenta carregar uma biblioteca nativa (JNA) de `/tmp` e falha
+  (`UnsatisfiedLinkError ... failed to map segment`), porque o tmpfs do Docker é `noexec`. Segue sem ela; não
+  medimos se isso custa desempenho. Alternativa: tmpfs com `exec`, que afrouxa o endurecimento.
+- O Gunicorn do Nominatim registra `Permission denied: '/root/.gunicorn'` (servidor de controle interno); a
+  API responde normalmente.
+- Sem viés de localização, "Avenida Paulista" traz primeiro a de São José dos Campos, não a de São Paulo:
+  a relevância ainda não foi avaliada.
+- O teste de `/geo/lookup` usa um id de Monaco; com o Brasil ele só confere o 200, não o conteúdo.
 - Falta o conjunto de 200–500 endereços reais brasileiros para medir acerto: precisa do extrato do Brasil, e
   os endereços de teste têm de ser inventados ou públicos (LGPD, não vão para o git com dados de pessoas).
 - Consultas passam pelo cache do Nginx; os logs de acesso estão desligados (`access_log off`), o que evita
@@ -56,9 +63,32 @@ Photon e Nominatim não publicam porta.
 Importação do Nominatim e do Photon e subida completa em cerca de 50 s. Esse número **não** se extrapola
 para o Brasil.
 
-## Para fazer o Brasil
+## Medido (Brasil, 2026-12-09)
 
-1. Escolher a máquina (RAM e disco do plano) ou aceitar um import lento aqui; ajustar `THREADS`,
-   `NOMINATIM_MEM`, `PG_*` e `PHOTON_*`.
-2. `scripts/geocodificador.sh brazil` e anotar tempo, disco e RAM reais neste arquivo.
-3. Montar o conjunto de teste de endereços e medir o acerto.
+Máquina: Apple Silicon, Docker no Colima com 14 CPUs, 56 GB de RAM e 600 GB de disco para a VM. Extrato da
+Geofabrik de 2026-12-09 (2,0 GB).
+
+```bash
+MEMORIA=24g scripts/gerar_tiles.sh brazil
+THREADS=14 NOMINATIM_MEM=42g PG_SHARED_BUFFERS=10GB PG_MAINTENANCE_WORK_MEM=10GB \
+  PG_EFFECTIVE_CACHE_SIZE=30GB PHOTON_MEM=12g PHOTON_HEAP=8g scripts/geocodificador.sh brazil
+```
+
+| Etapa | Tempo | Disco | RAM |
+| --- | --- | --- | --- |
+| Tiles (Planetiler) | 5 min | 2,4 GB | heap até ~16 GB |
+| Nominatim (import completo) | ~43 min | 60,5 GB (volume) | pico observado ~12 GB; 3,3 GB em repouso |
+| Photon (índice, 5,9 milhões de documentos) | 3,5 min | 2,5 GB | — |
+
+A RAM foi lida por amostras (`docker stats`), não é o pico exato. Bem abaixo do que o plano estimava
+(32–64 GB de RAM, 300–500 GB de disco). Busca, reverso, lookup e as recusas passaram em `tests/servidor.sh`
+com consultas de lugares públicos:
+
+```bash
+GEO_CONSULTA='Mercado%20Municipal%20de%20S%C3%A3o%20Paulo' GEO_ESPERADO='Mercado Municipal' \
+  GEO_LAT=-23.5614 GEO_LON=-46.6559 bash tests/servidor.sh
+```
+
+## Próximo
+
+Montar o conjunto de teste de endereços e medir o acerto.
