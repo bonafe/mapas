@@ -1,9 +1,11 @@
 // <mapa-brasil>: mapa de fundo do Brasil servido por este projeto.
 import { ReactiveComponent } from './vendor/ultima-componentes/vendor/ultima/reactive_component.js';
 import './vendor/ultima-componentes/lan-qr/lan-qr.js';
+import './componentes/place-search/place-search.js';
 import * as maplibregl from './vendor/maplibre-gl/maplibre-gl.mjs';
 import { adaptarEstilo } from './estilo.js';
 import { VERSAO } from './versao.js';
+import { urlBusca, lugaresDoPhoton } from './lugares.js';
 
 const json = async url => {
     const resposta = await fetch(url);
@@ -17,7 +19,10 @@ const gravar = (chave, valor) => { try { localStorage.setItem(chave, valor); } c
 
 class MapaBrasil extends ReactiveComponent {
     #escuro = matchMedia('(prefers-color-scheme: dark)');
+    #poucoMovimento = matchMedia('(prefers-reduced-motion: reduce)');
     #mapa = null;
+    #lugar = null;
+    #marcador = null;
     #textos = {};
 
     constructor() {
@@ -38,6 +43,7 @@ class MapaBrasil extends ReactiveComponent {
         tema.value = ler('mapas.tema') ?? 'auto';
         idioma.value = ler('mapas.idioma') ?? (navigator.language.startsWith('pt') ? 'pt-BR' : 'en');
         await this.#traduzir();
+        this.#prepararBusca();
         this.config = await json('/config.json');
         await this.#criarMapa();
         tema.addEventListener('change', () => { gravar('mapas.tema', tema.value); this.#aplicarTema(); });
@@ -49,6 +55,39 @@ class MapaBrasil extends ReactiveComponent {
             this.#mapa.remove();
             await this.#criarMapa();
         });
+    }
+
+    #prepararBusca() {
+        const { busca } = this.refs;
+        busca.open = ler('mapas.busca') !== 'recolhida';
+        busca.addEventListener('place-search-toggle', e => gravar('mapas.busca', e.detail.open ? 'aberta' : 'recolhida'));
+        busca.search = async (consulta, { signal }) => {
+            const centro = this.#mapa?.getCenter();
+            const url = urlBusca({ origem: location.origin, consulta, idioma: this.refs.idioma.value,
+                centro: centro && { lat: centro.lat, lon: centro.lng } });
+            const resposta = await fetch(url, { signal });
+            if (!resposta.ok) throw new Error(`${resposta.status} ${url}`);
+            return lugaresDoPhoton(await resposta.json());
+        };
+        busca.addEventListener('place-search-select', e => this.#irPara(e.detail.place));
+    }
+
+    #irPara(lugar) {
+        this.#lugar = lugar;
+        this.#marcar();
+        const movimento = this.#poucoMovimento.matches ? { animate: false } : {};
+        const [[o, s], [l, n]] = lugar.bbox ?? [[lugar.lon, lugar.lat], [lugar.lon, lugar.lat]];
+        // Lugar com área (cidade, bairro): enquadra; ponto ou rua curta: aproxima no ponto.
+        if (l - o > 0.001 || n - s > 0.001) this.#mapa.fitBounds(lugar.bbox, { padding: 40, maxZoom: 17, ...movimento });
+        else this.#mapa.easeTo({ center: [lugar.lon, lugar.lat], zoom: 17, ...movimento });
+    }
+
+    #marcar() {
+        this.#marcador?.remove();
+        if (!this.#lugar || !this.#mapa) return;
+        this.#marcador = new maplibregl.Marker({ color: '#d1495b' })
+            .setLngLat([this.#lugar.lon, this.#lugar.lat]).addTo(this.#mapa);
+        this.#marcador.getElement().setAttribute('aria-label', this.#lugar.label);
     }
 
     async #traduzir() {
@@ -87,8 +126,10 @@ class MapaBrasil extends ReactiveComponent {
                 'NavigationControl.ZoomOut': t.afastar,
                 'NavigationControl.ResetBearing': t.norte,
                 'AttributionControl.ToggleAttribution': t.creditos,
+                'Marker.Title': t.marcador,
             },
         });
+        this.#marcar();
         this.#mapa.addControl(new maplibregl.NavigationControl());
         this.#mapa.addControl(new maplibregl.ScaleControl());
         // O QR leva a posição atual: o MapLibre muda o endereço sem disparar evento.

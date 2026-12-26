@@ -12,5 +12,6 @@
     "aproximar": "Zoom in",
     "afastar": "Zoom out",
     "norte": "Reset bearing to north",
-    "creditos": "Map credits"
+    "creditos": "Map credits",
+    "marcador": "Place found"
 }

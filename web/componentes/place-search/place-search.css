@@ -1,0 +1,45 @@
+:host { display: block; container-type: inline-size; font: inherit; color: inherit; }
+.bar { position: relative; display: flex; align-items: center; }
+.sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+[hidden] { display: none !important; }
+button, input { font: inherit; color: inherit; min-block-size: 2rem; box-sizing: border-box; }
+button { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
+svg { inline-size: 1.1em; block-size: 1.1em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; flex: none; }
+:is(button, input):focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+
+/* Recolhido: só o botão de reabrir. Expandido: o campo e o botão de recolher. */
+:host(:not([open])) .field, :host([open]) .reopen { display: none; }
+.field { position: relative; display: flex; flex: 1; gap: .25rem; min-inline-size: 0; }
+input { flex: 1; min-inline-size: 0; padding-inline: .5rem; background: Field; color: FieldText; border: 1px solid GrayText; border-radius: .3rem; }
+
+/* A lista flutua sobre o mapa: aparecer e sumir não empurra a página. */
+.popup { position: absolute; inset-block-start: calc(100% + .25rem); inset-inline: 0; z-index: 10;
+    max-block-size: min(60vh, 24rem); overflow-y: auto; background: Canvas; color: CanvasText;
+    border: 1px solid GrayText; border-radius: .3rem; box-shadow: 0 .25rem 1rem rgb(0 0 0 / .25); }
+ul { list-style: none; margin: 0; padding: 0; }
+li { padding: .45rem .6rem; cursor: pointer; border-block-end: 1px solid color-mix(in srgb, GrayText 30%, transparent); }
+li:last-child { border-block-end: 0; }
+li .detail { display: block; font-size: .85em; opacity: .8; }
+li[aria-selected="true"] { background: Highlight; color: HighlightText; }
+/* Além da cor, a seleção ganha uma barra lateral (não só por cor). */
+li[aria-selected="true"] { box-shadow: inset .25rem 0 0 currentColor; }
+li:hover:not([aria-selected="true"]) { background: color-mix(in srgb, Highlight 15%, transparent); }
+.message { margin: 0; padding: .5rem .6rem; }
+.message:empty { display: none; }
+
+/* Caixa estreita: botão de reabrir só com o ícone (o rótulo continua para leitores de tela). */
+@container (max-width: 9rem) {
+    .reopen .text { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* Caixa larga: a lista pode passar da largura do campo. */
+@container (min-width: 22rem) {
+    .popup { inset-inline-end: auto; min-inline-size: 100%; max-inline-size: 32rem; }
+}
+@media (pointer: coarse) {
+    button, input { min-block-size: 44px; min-inline-size: 44px; }
+    input { font-size: max(1rem, 16px); }
+    li { min-block-size: 44px; box-sizing: border-box; }
+}
+@media (forced-colors: active) {
+    li[aria-selected="true"] { outline: 2px solid; }
+}

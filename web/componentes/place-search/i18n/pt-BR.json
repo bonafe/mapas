@@ -1,0 +1,12 @@
+{
+  "label": "Buscar lugar",
+  "placeholder": "Endereço, lugar ou cidade",
+  "open": "Buscar",
+  "collapse": "Recolher a busca",
+  "results": "Lugares encontrados",
+  "searching": "Buscando…",
+  "none": "Nenhum lugar encontrado.",
+  "error": "A busca não respondeu. Tente de novo.",
+  "count_one": "{n} lugar encontrado. Use as setas para escolher.",
+  "count_other": "{n} lugares encontrados. Use as setas para escolher."
+}

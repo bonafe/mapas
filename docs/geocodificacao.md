@@ -23,6 +23,12 @@ bash tests/servidor.sh                      # confere também as rotas /geo/ qua
 | `GET /geo/reverso?lat=&lon=` | Nominatim `/reverse` | força `format=jsonv2`; `polygon*` recusado (400) |
 | `GET /geo/lookup?osm_ids=` | Nominatim `/lookup` | idem |
 
+Na página, `<place-search>` (`web/componentes/place-search/`, componente genérico que recebe a função de
+busca) consulta `/geo/busca` com o centro do mapa como viés e o idioma da interface (`lang=pt|en`);
+`web/lugares.js` traduz a resposta do Photon (funções puras, testadas em `tests/testes.js`). Escolher um
+resultado enquadra a área do lugar (ou aproxima no ponto) e põe um marcador. O reverso ainda não é usado na
+página.
+
 Só `GET`; outros métodos dão 403. As rotas respondem 502 se o perfil `geocodificacao` não estiver no ar.
 Photon e Nominatim não publicam porta.
 
@@ -50,7 +56,7 @@ Photon e Nominatim não publicam porta.
   medimos se isso custa desempenho. Alternativa: tmpfs com `exec`, que afrouxa o endurecimento.
 - O Gunicorn do Nominatim registra `Permission denied: '/root/.gunicorn'` (servidor de controle interno); a
   API responde normalmente.
-- Sem viés de localização, "Avenida Paulista" traz primeiro a de São José dos Campos, não a de São Paulo:
+- Sem viés de localização (a API chamada direto; a página sempre manda o centro do mapa), "Avenida Paulista" traz primeiro a de São José dos Campos, não a de São Paulo:
   a relevância ainda não foi avaliada.
 - O teste de `/geo/lookup` usa um id de Monaco; com o Brasil ele só confere o 200, não o conteúdo.
 - Falta o conjunto de 200–500 endereços reais brasileiros para medir acerto: precisa do extrato do Brasil, e

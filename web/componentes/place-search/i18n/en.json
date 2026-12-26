@@ -1,0 +1,12 @@
+{
+  "label": "Search places",
+  "placeholder": "Address, place or city",
+  "open": "Search",
+  "collapse": "Collapse search",
+  "results": "Places found",
+  "searching": "Searching…",
+  "none": "No places found.",
+  "error": "The search did not respond. Try again.",
+  "count_one": "{n} place found. Use the arrow keys to choose.",
+  "count_other": "{n} places found. Use the arrow keys to choose."
+}

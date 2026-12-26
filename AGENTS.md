@@ -82,6 +82,7 @@ e o arquivo tem 2,5 GB.
 - O serviço é, por natureza, um back end (diferente de P7): é o próprio produto, não o back end de um app.
 - Dados do OSM são ODbL: o mapa mostra "© OpenStreetMap contributors".
 - Consultas de geocodificação podem ser dado pessoal (LGPD): sem logs reais nem endereços de pessoas no git.
-- Componentes do `ultima-componentes` usados: `<lan-qr>`. Candidatos a subir: nenhum.
+- Componentes do `ultima-componentes` usados: `<lan-qr>`. Candidatos a subir: `<place-search>`
+  (`web/componentes/`, já no contrato de lá).
 - Os estilos de `web/vendor/estilos/` não são editados: `web/estilo.js` os adapta ao carregar.
 - A página não funciona sem rede (P6): os tiles vêm do servidor.
